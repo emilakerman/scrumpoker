@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
 import '../services/firebase_service.dart';
+import '../services/session_service.dart';
 import '../models/room.dart';
 import '../models/player.dart';
 import '../models/vote.dart';
+import 'home_screen.dart';
 
 class RoomScreen extends StatefulWidget {
   const RoomScreen({
@@ -191,6 +193,55 @@ class _RoomScreenState extends State<RoomScreen> {
     );
   }
 
+  Future<void> _leaveRoom() async {
+    final shouldLeave = await showDialog<bool>(
+      context: context,
+      builder:
+          (context) => AlertDialog(
+            title: const Text('Leave Room'),
+            content: const Text('Are you sure you want to leave this room?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                style: TextButton.styleFrom(foregroundColor: AppColors.error),
+                child: const Text('Leave'),
+              ),
+            ],
+          ),
+    );
+
+    if (shouldLeave == true) {
+      try {
+        // Remove player from Firebase
+        await FirebaseService.leaveRoom(widget.playerId);
+
+        // Clear session data
+        await SessionService.clearSession();
+
+        if (mounted) {
+          // Navigate back to home screen
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (context) => const HomeScreen()),
+            (route) => false,
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to leave room: $e'),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -202,6 +253,11 @@ class _RoomScreenState extends State<RoomScreen> {
             icon: const Icon(Icons.copy),
             onPressed: _copyRoomCode,
             tooltip: 'Copy room code',
+          ),
+          IconButton(
+            icon: const Icon(Icons.exit_to_app),
+            onPressed: _leaveRoom,
+            tooltip: 'Leave room',
           ),
         ],
       ),
@@ -359,12 +415,22 @@ class _RoomScreenState extends State<RoomScreen> {
               fontWeight: FontWeight.w500,
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w600,
-            ),
+          Row(
+            children: [
+              if (label == "Room Code")
+                IconButton(
+                  icon: const Icon(Icons.copy),
+                  onPressed: _copyRoomCode,
+                  tooltip: 'Copy room code',
+                ),
+              Text(
+                value,
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -429,7 +495,7 @@ class _RoomScreenState extends State<RoomScreen> {
                 ),
               ),
             ],
-
+            const SizedBox(height: 12),
             if (canEnd) ...[
               SizedBox(
                 width: double.infinity,

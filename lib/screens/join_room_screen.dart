@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
 import '../services/firebase_service.dart';
+import '../services/session_service.dart';
 import 'room_screen.dart';
 
 class JoinRoomScreen extends StatefulWidget {
@@ -42,6 +43,14 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
       final result = await FirebaseService.joinRoom(
         _roomCodeController.text.trim(),
         _playerNameController.text.trim(),
+      );
+
+      // Save session data for persistence
+      await SessionService.saveSession(
+        room: result['room'],
+        playerId: result['playerId'],
+        playerName: _playerNameController.text.trim(),
+        isCreator: false,
       );
 
       if (mounted) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../services/firebase_service.dart';
+import '../services/session_service.dart';
 import 'room_screen.dart';
 
 class CreateRoomScreen extends StatefulWidget {
@@ -41,6 +42,14 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
       final result = await FirebaseService.createRoom(
         _roomNameController.text.trim(),
         _playerNameController.text.trim(),
+      );
+
+      // Save session data for persistence
+      await SessionService.saveSession(
+        room: result['room'],
+        playerId: result['playerId'],
+        playerName: _playerNameController.text.trim(),
+        isCreator: true,
       );
 
       if (mounted) {
